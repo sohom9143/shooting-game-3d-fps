@@ -68,10 +68,10 @@ Open `http://localhost:3000` in **two browser tabs** (or PC + phone on the same 
    - **Instance Type:** `Free` (512 MB RAM)
    - **Health Check Path:** `/health`
 5. Click **Create Web Service**.
-6. Once live, copy your HTTPS URL (e.g. `https://apex-strike-server.onrender.com`).
-7. Open `client/config.js` and update:
+6. The live backend is deployed at: `https://shooting-game-3d-fps.onrender.com` (health check: `https://shooting-game-3d-fps.onrender.com/health`).
+7. `client/config.js` is pre-configured with:
    ```js
-   export const PROD_SERVER_URL = "wss://apex-strike-server.onrender.com";
+   export const PROD_SERVER_URL = "wss://shooting-game-3d-fps.onrender.com";
    ```
    *(Use `wss://`, NOT `https://`, and no trailing slash.)*
 
@@ -82,13 +82,11 @@ Open `http://localhost:3000` in **two browser tabs** (or PC + phone on the same 
 ## 3. Free Frontend Deployment (GitHub Pages or Netlify)
 
 ### Option A — GitHub Pages
-1. Update `PROD_SERVER_URL` in `client/config.js` and commit/push.
-2. In your GitHub repo, go to **Settings → Pages**.
-3. Under **Build and deployment**, select **Deploy from a branch** → or use a simple GitHub Action / move `/client` contents to a `gh-pages` branch:
-   ```bash
-   git subtree push --prefix client origin gh-pages
-   ```
-4. Set Pages source to the `gh-pages` branch (`/ (root)`). Your game goes live at `https://<username>.github.io/<repo>/`.
+1. In your GitHub repo, go to **Settings → Pages**.
+2. Under **Build and deployment**, select **Deploy from a branch** → branch `main`, folder `/ (root)`.
+3. The live game is served at:
+   - `https://sohom9143.github.io/shooting-game-3d-fps/client/`
+   - Visiting `https://sohom9143.github.io/shooting-game-3d-fps/` automatically redirects to `./client/` via the root `index.html`.
 
 ### Option B — Netlify (Fastest — 60 seconds)
 1. Sign in to [Netlify](https://www.netlify.com) and click **Add new site → Import an existing project** (or drag-and-drop the `/client` folder directly in Netlify Drop).
