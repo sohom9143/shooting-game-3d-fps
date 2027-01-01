@@ -111,6 +111,31 @@ body {
   letter-spacing: 0.4px;
 }
 
+.server-status {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 4px 12px;
+  border-radius: 99px;
+}
+
+.server-status.online {
+  color: #38f2a0;
+  border-color: rgba(56, 242, 160, 0.4);
+  background: rgba(56, 242, 160, 0.1);
+}
+
+.server-status.waking {
+  color: var(--accent-gold);
+  border-color: rgba(255, 196, 61, 0.4);
+  background: rgba(255, 196, 61, 0.1);
+}
+
 .form-row {
   display: flex;
   gap: 12px;

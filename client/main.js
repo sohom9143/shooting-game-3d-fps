@@ -23,6 +23,7 @@ const connectTitle = document.getElementById("connect-title");
 const connectSub = document.getElementById("connect-sub");
 const cancelConnectBtn = document.getElementById("cancel-connect-btn");
 const lobbyError = document.getElementById("lobby-error");
+const serverStatusPill = document.getElementById("server-status-pill");
 
 const playerNameInput = document.getElementById("player-name");
 const roomCodeInput = document.getElementById("room-code");
@@ -500,6 +501,17 @@ const controls = new Controls(canvas, {
 });
 
 const network = new NetworkClient({
+  onServerHealth: (status, data) => {
+    if (!serverStatusPill) return;
+    if (status === "online") {
+      const count = typeof data?.players === "number" ? ` · ${data.players} online` : "";
+      serverStatusPill.textContent = `● Server Online${count}`;
+      serverStatusPill.className = "server-status online";
+    } else {
+      serverStatusPill.textContent = "◐ Waking free server (~45s)…";
+      serverStatusPill.className = "server-status waking";
+    }
+  },
   onStatus: (title, sub) => {
     connectTitle.textContent = title;
     connectSub.textContent = sub;
@@ -1113,4 +1125,5 @@ function animate(now) {
 // Initialize & start loop
 applyQuality(selectedQuality);
 updateActiveViewmodel("ar");
+network.wakeServer();
 requestAnimationFrame(animate);

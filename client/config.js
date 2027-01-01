@@ -1,6 +1,6 @@
 /**
  * Client configuration & mirrored weapon definitions.
- * Change PROD_SERVER_URL to your deployed Render.com WebSocket URL before hosting.
+ * Production backend is live on Render.com (wss://shooting-game-3d-fps.onrender.com).
  */
 const IS_LOCAL =
   window.location.hostname === "localhost" ||
@@ -8,14 +8,25 @@ const IS_LOCAL =
   window.location.hostname === "" ||
   window.location.protocol === "file:";
 
-export const PROD_SERVER_URL = "wss://YOUR-RENDER-APP.onrender.com";
+export const PROD_SERVER_URL = "wss://shooting-game-3d-fps.onrender.com";
+export const PROD_HEALTH_URL = "https://shooting-game-3d-fps.onrender.com/health";
 
-// Allows quick override via URL param ?server=wss://custom.example.com
-const urlOverride = new URLSearchParams(window.location.search).get("server");
+// Allows optional override via URL param ?server=wss://custom.example.com
+const rawOverride = new URLSearchParams(window.location.search).get("server");
+const validOverride =
+  rawOverride && /^(wss?:\/\/)/i.test(rawOverride.trim())
+    ? rawOverride.trim().replace(/\/+$/, "")
+    : null;
 
 export const SERVER_URL =
-  urlOverride ||
+  validOverride ||
   (IS_LOCAL ? "ws://localhost:10000" : PROD_SERVER_URL);
+
+export const HEALTH_URL = validOverride
+  ? validOverride.replace(/^wss:\/\//i, "https://").replace(/^ws:\/\//i, "http://") + "/health"
+  : IS_LOCAL
+    ? "http://localhost:10000/health"
+    : PROD_HEALTH_URL;
 
 export const PLAYER_EYE_HEIGHT = 1.62;
 export const PLAYER_HEIGHT = 1.8;

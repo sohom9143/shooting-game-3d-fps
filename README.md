@@ -2,6 +2,11 @@
 
 A complete, cross-device (PC + Mobile) multiplayer 3D First-Person Shooter featuring an authoritative 20 Hz Node.js WebSocket backend and a high-end procedural PBR Three.js frontend. Zero external asset downloads and 100% free-tier deployable.
 
+### Live Deployment
+- **Play Now (GitHub Pages):** https://sohom9143.github.io/shooting-game-3d-fps/client/
+- **Authoritative Server (Render.com):** https://shooting-game-3d-fps.onrender.com (`wss://shooting-game-3d-fps.onrender.com`)
+- **Health Check:** https://shooting-game-3d-fps.onrender.com/health
+
 ## Project Structure
 
 ```text

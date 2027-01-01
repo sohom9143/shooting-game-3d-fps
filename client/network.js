@@ -2,11 +2,12 @@
  * WebSocket Networking Client with Render Free-Tier Cold-Start Handling.
  * Handles auto-retry, ping/pong latency measurement (ms), and event routing.
  */
-import { SERVER_URL } from "./config.js";
+import { SERVER_URL, HEALTH_URL } from "./config.js";
 
 export class NetworkClient {
   constructor(handlers = {}) {
     this.url = SERVER_URL;
+    this.healthUrl = HEALTH_URL;
     this.handlers = handlers;
     this.ws = null;
     this.connected = false;
@@ -19,6 +20,33 @@ export class NetworkClient {
     this.retryAttempt = 0;
     this.connectStartedAt = 0;
     this.pendingJoin = null;
+  }
+
+  async wakeServer() {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(this.healthUrl, {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        if (this.handlers.onServerHealth) {
+          this.handlers.onServerHealth("online", data);
+        }
+        return true;
+      }
+    } catch {
+      // Server may be sleeping on Render Free tier
+    }
+    if (this.handlers.onServerHealth) {
+      this.handlers.onServerHealth("waking", null);
+    }
+    return false;
   }
 
   connectAndJoin(joinPayload) {
@@ -135,6 +163,10 @@ export class NetworkClient {
         customMsg || `Free server wake-up may take ~45–60s (retrying · ${elapsed}s)`
       );
     }
+    if (this.retryAttempt === 1 || this.retryAttempt % 3 === 0) {
+      this.wakeServer();
+    }
+
     this.retryTimer = setTimeout(() => {
       this._openSocket();
     }, delay);
