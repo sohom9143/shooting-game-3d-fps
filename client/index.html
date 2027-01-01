@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APEX STRIKE — 3D Tactical FPS</title>
+  <meta name="description" content="Free-to-play cross-device multiplayer 3D First-Person Shooter powered by Three.js and Node.js WebSockets." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Subtle vignette + directional damage flash -->
+  <div id="damage-flash" class="hidden"></div>
+  <div id="hurt-vignette" class="hidden"></div>
+
+  <!-- ================= LOBBY OVERLAY ================= -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card glass">
+      <div class="brand-row">
+        <div class="brand-badge">NEXUS-07</div>
+        <h1 class="brand-title">APEX <span>STRIKE</span></h1>
+        <p class="brand-sub">Cross-Device Tactical 3D FPS · Authoritative 20 Hz Server</p>
+      </div>
+
+      <div class="form-row">
+        <div class="field grow">
+          <label for="player-name">CALLSIGN</label>
+          <input id="player-name" type="text" maxlength="16" placeholder="OPERATOR" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field code-field">
+          <label for="room-code">ROOM CODE <span class="opt">(OPT)</span></label>
+          <input id="room-code" type="text" maxlength="4" placeholder="AUTO" autocomplete="off" spellcheck="false" />
+        </div>
+      </div>
+
+      <div class="section-label">GAME MODE</div>
+      <div class="mode-grid" id="mode-grid">
+        <button class="mode-card" data-mode="1v1" type="button">
+          <div class="mode-tag">DUEL</div>
+          <div class="mode-name">1v1 DUEL</div>
+          <div class="mode-desc">First to 10 · 3 min</div>
+        </button>
+        <button class="mode-card selected" data-mode="tdm" type="button">
+          <div class="mode-tag">4v4</div>
+          <div class="mode-name">TEAM DEATHMATCH</div>
+          <div class="mode-desc">First to 30 · 5 min</div>
+        </button>
+        <button class="mode-card" data-mode="ffa" type="button">
+          <div class="mode-tag">SOLO</div>
+          <div class="mode-name">SOLO FFA</div>
+          <div class="mode-desc">First to 15 · 5 min</div>
+        </button>
+      </div>
+
+      <div class="bottom-row">
+        <div class="quality-wrap">
+          <span class="section-label">GRAPHICS</span>
+          <div class="seg-group" id="lobby-quality">
+            <button data-quality="low" type="button">LOW</button>
+            <button data-quality="medium" type="button">MED</button>
+            <button data-quality="high" class="selected" type="button">HIGH</button>
+          </div>
+        </div>
+        <button id="play-btn" class="btn-play" type="button">PLAY</button>
+      </div>
+
+      <div class="controls-hint">
+        <span><b>WASD</b> Move</span>
+        <span><b>SHIFT</b> Sprint</span>
+        <span><b>SPACE</b> Jump</span>
+        <span><b>LMB</b> Fire</span>
+        <span><b>R</b> Reload</span>
+        <span><b>1-3</b> Weapons</span>
+        <span><b>TAB</b> Board</span>
+      </div>
+      <div id="lobby-error" class="error-banner hidden"></div>
+    </div>
+  </div>
+
+  <!-- ================= CONNECTING / COLD-START OVERLAY ================= -->
+  <div id="connecting-overlay" class="overlay hidden">
+    <div class="status-card glass">
+      <div class="spinner"></div>
+      <h2 id="connect-title">Connecting to Game Server…</h2>
+      <p id="connect-sub">Free server wake-up may take ~45–60s</p>
+      <button id="cancel-connect-btn" class="btn-secondary" type="button">CANCEL</button>
+    </div>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="hud" class="hidden">
+    <!-- Top Center Score / Timer Bar -->
+    <div class="hud-top">
+      <div class="score-pill glass" id="hud-score-pill">
+        <div class="team-score red" id="hud-red-wrap">
+          <span class="label">RED</span>
+          <span class="val" id="hud-red-score">0</span>
+        </div>
+        <div class="timer-block">
+          <div id="hud-timer">05:00</div>
+          <div id="hud-state-label">MATCH</div>
+        </div>
+        <div class="team-score blue" id="hud-blue-wrap">
+          <span class="val" id="hud-blue-score">0</span>
+          <span class="label">BLUE</span>
+        </div>
+      </div>
+
+      <div class="hud-meta-row">
+        <span id="hud-room-code" class="meta-chip">ROOM ----</span>
+        <span id="hud-ping" class="meta-chip">-- ms</span>
+        <button id="hud-menu-btn" class="meta-chip btn-chip" type="button">MENU</button>
+      </div>
+    </div>
+
+    <!-- Top Right Kill Feed -->
+    <div id="kill-feed"></div>
+
+    <!-- Center Crosshair & Hit Marker -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <div id="hit-marker" class="hidden">
+      <span class="hm-diag hm-1"></span>
+      <span class="hm-diag hm-2"></span>
+      <span class="hm-diag hm-3"></span>
+      <span class="hm-diag hm-4"></span>
+    </div>
+
+    <div id="reload-banner" class="hidden">RELOADING…</div>
+
+    <!-- Bottom Left Health -->
+    <div class="hud-bottom-left glass">
+      <div class="hp-header">
+        <span class="hp-label">HP</span>
+        <span id="hud-hp-text" class="hp-val">100</span>
+      </div>
+      <div class="hp-bar-track">
+        <div id="hud-hp-fill" class="hp-bar-fill" style="width: 100%"></div>
+      </div>
+      <div id="hud-team-badge" class="team-badge">SOLO</div>
+    </div>
+
+    <!-- Bottom Right Ammo & Weapons -->
+    <div class="hud-bottom-right glass">
+      <div class="weapon-slots">
+        <div class="w-slot active" data-slot="ar"><span>1</span> AR</div>
+        <div class="w-slot" data-slot="shotgun"><span>2</span> SG</div>
+        <div class="w-slot" data-slot="sniper"><span>3</span> SR</div>
+      </div>
+      <div class="weapon-name" id="hud-weapon-name">VX-47 AR</div>
+      <div class="ammo-row">
+        <span id="hud-ammo" class="ammo-mag">30</span>
+        <span class="ammo-sep">/</span>
+        <span id="hud-reserve" class="ammo-res">120</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MOBILE TOUCH CONTROLS ================= -->
+  <div id="mobile-controls" class="hidden">
+    <div id="touch-aim-zone"></div>
+    <div id="touch-stick-base">
+      <div id="touch-stick-knob"></div>
+    </div>
+    <div class="touch-actions">
+      <button id="touch-fire" class="t-btn t-fire" type="button">FIRE</button>
+      <button id="touch-jump" class="t-btn t-jump" type="button">JUMP</button>
+      <button id="touch-reload" class="t-btn t-small" type="button">RLD</button>
+      <button id="touch-switch" class="t-btn t-small" type="button">GUN</button>
+    </div>
+  </div>
+
+  <!-- ================= DEATH / RESPAWN OVERLAY ================= -->
+  <div id="respawn-overlay" class="overlay hidden">
+    <div class="respawn-box">
+      <div class="respawn-title">ELIMINATED</div>
+      <div id="respawn-killer" class="respawn-killer"></div>
+      <div class="respawn-count">Respawning in <span id="respawn-timer">3.0</span>s</div>
+    </div>
+  </div>
+
+  <!-- ================= PAUSE OVERLAY ================= -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="pause-card glass">
+      <h2>PAUSED</h2>
+      <div class="quality-wrap center">
+        <span class="section-label">GRAPHICS QUALITY</span>
+        <div class="seg-group" id="pause-quality">
+          <button data-quality="low" type="button">LOW</button>
+          <button data-quality="medium" type="button">MED</button>
+          <button data-quality="high" class="selected" type="button">HIGH</button>
+        </div>
+      </div>
+      <div class="pause-actions">
+        <button id="resume-btn" class="btn-play" type="button">RESUME</button>
+        <button id="leave-btn" class="btn-secondary" type="button">LEAVE MATCH</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCOREBOARD MODAL ================= -->
+  <div id="scoreboard-overlay" class="overlay hidden pass-through">
+    <div class="board-card glass">
+      <div class="board-header">
+        <span id="board-mode-title">TEAM DEATHMATCH</span>
+        <span id="board-room-title">ROOM ----</span>
+      </div>
+      <table class="board-table">
+        <thead>
+          <tr>
+            <th>OPERATOR</th>
+            <th>TEAM</th>
+            <th>KILLS</th>
+            <th>DEATHS</th>
+            <th>K/D</th>
+          </tr>
+        </thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ================= MATCH END OVERLAY ================= -->
+  <div id="matchend-overlay" class="overlay hidden">
+    <div class="end-card glass">
+      <div id="end-result" class="end-result">VICTORY</div>
+      <div id="end-winner-sub" class="end-sub">RED TEAM WINS</div>
+      <table class="board-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>OPERATOR</th>
+            <th>TEAM</th>
+            <th>KILLS</th>
+            <th>DEATHS</th>
+          </tr>
+        </thead>
+        <tbody id="end-board-body"></tbody>
+      </table>
+      <div class="pause-actions">
+        <button id="rematch-btn" class="btn-play" type="button">PLAY AGAIN</button>
+        <button id="end-lobby-btn" class="btn-secondary" type="button">LOBBY</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
